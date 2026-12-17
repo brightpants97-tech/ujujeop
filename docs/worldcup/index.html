@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f1eb"><title>이상형 월드컵 · 우주접</title><link rel="stylesheet" href="style.css?v=nowrap2"><link rel="stylesheet" href="../assets/site.css">
-<link rel="stylesheet" href="studio.css?v=nowrap2">
+<link rel="stylesheet" href="studio.css?v=team-delete1">
 <script src="config.js" defer></script>
-<script src="team.js" defer></script>
+<script src="team.js?v=team-delete1" defer></script>
 <script src="project-file.js" defer></script><script src="projects.js" defer></script><script src="seeding.js" defer></script><script src="pdf.js?v=nowrap2" defer></script><script src="app.js?v=nowrap2" defer></script></head>
 <body>
 <header class="site-nav">
@@ -68,6 +68,18 @@
     <div id="teamList"></div>
     <p>공유한 주제를 열면 이 브라우저에도 사본이 저장됩니다. 편집 내용과 진행 기록을 공유하려면 팀에 저장을 누르세요.</p>
   </section>
+  <form id="deleteShared" hidden>
+    <h3>공유 월드컵을 삭제할까요?</h3>
+    <strong id="sharedTitle"></strong>
+    <p id="sharedWarning">팀원 모두의 보관함에서 삭제됩니다. 각 기기의 ‘내 월드컵’ 사본은 유지됩니다.</p>
+    <label>로그인한 계정의 비밀번호
+      <input id="sharedPassword" type="password" autocomplete="off" required aria-describedby="sharedWarning teamStatus">
+    </label>
+    <div class="dialogActions">
+      <button class="minor" type="button" id="cancelSharedDelete">취소</button>
+      <button class="primary" type="submit">공유본 삭제</button>
+    </div>
+  </form>
   <p id="teamStatus" role="status" aria-live="polite"></p>
 </dialog>
 <div class="toast" role="status" id="toast" hidden></div></body></html>

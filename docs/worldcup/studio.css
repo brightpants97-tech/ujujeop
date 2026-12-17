@@ -23,8 +23,12 @@ dialog::backdrop{background:#11193266}
 #team{width:min(540px,94vw);max-width:94vw;overflow:auto;max-height:90dvh}
 #team p{font-size:14px;color:var(--muted);margin:12px 0;overflow-wrap:anywhere}
 #team h3{font-size:17px;margin:22px 0}
-#login label{display:block;margin:20px 0;font-size:14px;font-weight:700}
-#login input{display:block;letter-spacing:normal}
+#team form label{display:block;margin:20px 0;font-size:14px;font-weight:700}
+#team form input{display:block;letter-spacing:normal}
+#teamList .deleteTopic{font-size:14px;min-height:44px}
+#sharedTitle{display:block;overflow-wrap:anywhere}
+#deleteShared .primary{background:#92362e;color:white}
+#deleteShared input{margin-top:8px}
 .account{justify-content:space-between;margin:14px 0 22px;font-size:14px}
 .account span{overflow-wrap:anywhere}
 .account button{white-space:nowrap;background:none;border:0;text-decoration:underline;text-underline-offset:4px}

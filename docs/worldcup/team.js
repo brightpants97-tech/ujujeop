@@ -8,16 +8,19 @@ function setupTeam() {
   const mediaPath = '/storage/v1/object/';
   const table = '/rest/v1/uju_cups';
   let session, busy = false;
-  let conflicts = new Set();
+  const conflicts = new Set();
+  const deleteForm = $('deleteShared');
+  const passwordInput = $('sharedPassword');
+  let pendingDelete = null;
 
   function status(message, error = false) {
     $('teamStatus').textContent = message;
     $('teamStatus').classList.toggle('error', error);
   }
 
-  async function request(path, options = {}) {
+  async function request(path, options = {}, credentials = session) {
     const headers = { apikey: key, ...options.headers };
-    if (session) headers.Authorization = 'Bearer ' + session.access_token;
+    if (credentials) headers.Authorization = 'Bearer ' + credentials.access_token;
     const response = await fetch(base + path, {
       ...options, headers, cache: 'no-store', signal: AbortSignal.timeout(90000)
     });
@@ -27,11 +30,17 @@ function setupTeam() {
       // The hash identifies an immutable image already uploaded by this team.
       return null;
     }
+    if (response.status === 429) throw Error('요청이 많아요. 잠시 후 다시 시도해 주세요.');
     if (path.startsWith('/auth/v1/token')) {
+      if (credentials === null) {
+        const incorrect = (info.error_code || info.code) === 'invalid_credentials';
+        throw Error(incorrect ? '비밀번호가 일치하지 않아요.' : '비밀번호를 확인할 수 없어요. 다시 시도해 주세요.');
+      }
       session = null;
       throw Error('로그인 정보를 확인하고 다시 로그인해 주세요.');
     }
     if (response.status === 401) {
+      if (credentials !== session) throw Error('인증 시간이 지났어요. 비밀번호를 다시 입력해 주세요.');
       session = null;
       throw Error('로그인 시간이 지났어요. 다시 로그인해 주세요.');
     }
@@ -57,7 +66,9 @@ function setupTeam() {
   function showAccount() {
     $('teamSetup').hidden = configured;
     $('login').hidden = !configured || !!session;
-    $('teamView').hidden = !session;
+    if (!session) pendingDelete = null;
+    deleteForm.hidden = !pendingDelete;
+    $('teamView').hidden = !session || !!pendingDelete;
     $('who').textContent = session?.user.email || '';
     if (!session) $('teamList').replaceChildren();
     const link = activeProject.doc.team;
@@ -78,6 +89,7 @@ function setupTeam() {
     status('연결 중…');
     dialog.setAttribute('aria-busy','true');
     dialog.querySelectorAll('button').forEach(button => button.disabled = true);
+    passwordInput.disabled = true;
     try {
       if (session && Date.now() >= session.renewAt) {
         await authenticate('refresh_token', {refresh_token:session.refresh_token});
@@ -90,7 +102,9 @@ function setupTeam() {
       busy = false;
       dialog.removeAttribute('aria-busy');
       dialog.querySelectorAll('button').forEach(button => button.disabled = false);
+      passwordInput.disabled = false;
       showAccount();
+      if (pendingDelete) passwordInput.focus();
     }
   }
 
@@ -113,10 +127,73 @@ function setupTeam() {
       action.textContent = '열기';
       button.append(name, details, action);
       button.onclick = () => run(() => openCup(row.id));
-      list.append(button);
+      const item = document.createElement('div');
+      item.className = 'projectItem';
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'deleteTopic';
+      remove.textContent = '삭제';
+      remove.setAttribute('aria-label', name.textContent + ' 공유본 삭제');
+      remove.onclick = () => {
+        pendingDelete = row;
+        $('sharedTitle').textContent = name.textContent;
+        status('');
+        showAccount();
+        passwordInput.focus();
+      };
+      item.append(button, remove);
+      list.append(item);
     }
     if (!rows.length) list.textContent = '아직 공유된 월드컵이 없어요.';
     status('');
+  }
+
+  async function deletionRpc(name, body, credentials = session) {
+    const response = await request('/rest/v1/rpc/' + name, {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+    }, credentials);
+    return response.json();
+  }
+
+  async function deleteSharedCup(row, password) {
+    const ticket = await deletionRpc('uju_prepare_delete', {
+      cup_id: row.id, expected_revision: row.revision
+    });
+    let result = 'changed';
+    if (ticket) {
+      const response = await request('/auth/v1/token?grant_type=password', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({email:session.user.email, password})
+      }, null);
+      const proof = await response.json();
+      try {
+        result = await deletionRpc('uju_confirm_delete', {ticket}, proof);
+      } finally {
+        // Close only the temporary password session, even after a failed deletion.
+        await request('/auth/v1/logout?scope=local', {method:'POST'}, proof).catch(() => {});
+      }
+    }
+    if (result !== 'deleted' && result !== 'changed') {
+      throw Error('삭제 요청이 만료됐어요. 비밀번호를 다시 입력해 주세요.');
+    }
+    pendingDelete = null;
+    const deleted = result === 'deleted';
+    if (deleted) {
+      conflicts.delete(row.id);
+      const link = activeProject.doc.team;
+      if (link?.base === base && link.id === row.id) {
+        delete activeProject.doc.team;
+        save();
+      }
+    }
+    $('teamList').replaceChildren();
+    const message = deleted ? '공유본을 삭제했어요.' : '이미 수정되거나 삭제된 월드컵이에요. 최신 목록을 확인해 주세요.';
+    try {
+      await refresh();
+      status(message, !deleted);
+    } catch {
+      status(message + ' 목록을 새로고침해 주세요.', true);
+    }
   }
 
   async function digest(blob) {
@@ -227,7 +304,30 @@ function setupTeam() {
 
   $('openTeam').onclick = openTeam;
   document.querySelectorAll('.shareTeam').forEach(button => button.onclick = openTeam);
-  dialog.oncancel = event => { if (busy) event.preventDefault(); };
+  function cancelDeletion() {
+    pendingDelete = null;
+    deleteForm.reset();
+    status('');
+    showAccount();
+    $('refreshTeam').focus();
+  }
+  dialog.oncancel = event => {
+    if (busy || pendingDelete) event.preventDefault();
+    if (!busy && pendingDelete) cancelDeletion();
+  };
+  dialog.onclose = () => {
+    pendingDelete = null;
+    deleteForm.reset();
+  };
+  $('cancelSharedDelete').onclick = cancelDeletion;
+  deleteForm.onsubmit = event => {
+    event.preventDefault();
+    if (busy || !pendingDelete || !session) return;
+    const row = pendingDelete;
+    const password = passwordInput.value;
+    passwordInput.value = '';
+    run(() => deleteSharedCup(row, password));
+  };
   $('login').onsubmit = event => {
     event.preventDefault();
     const email = $('teamEmail').value.trim(), password = $('teamPassword').value;
