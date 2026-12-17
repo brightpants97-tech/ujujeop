@@ -66,7 +66,7 @@ function renderList(){
     remove.onclick=()=>{entries=entries.filter(e=>e.id!==entry.id);if(urls.has(entry.id)){URL.revokeObjectURL(urls.get(entry.id));urls.delete(entry.id);}renderList();save();};
     const fields=document.createElement('div');fields.className='entryFields';
     const detail=document.createElement('textarea');
-    detail.rows=2;detail.placeholder='특징 입력';
+    detail.rows=2;detail.placeholder='특징 입력 · Enter로 줄바꿈';
     detail.value=entry.description||'';detail.setAttribute('aria-label','후보 특징');
     detail.oninput=()=>{
       entry.description=detail.value;save();
@@ -154,7 +154,7 @@ function mediaCard(entry,winner){
   const title=document.createElement('h2');title.textContent=name;card.append(frame,title);
   title.title=name;
   const caption=document.createElement('p');caption.className='entryCaption';
-  caption.textContent=entry.description||'';caption.title=caption.textContent;card.append(caption);
+  caption.textContent=entry.description||'';card.append(caption);
   if(!winner){const btn=document.createElement('button');btn.className='primary';btn.textContent='이 후보 선택';btn.setAttribute('aria-label',name+' 선택');btn.onclick=()=>choose(entry);card.append(btn);}
   return card;
 }

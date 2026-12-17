@@ -16,7 +16,6 @@ main{width:min(89%,1350px);margin:0 auto 60px}
 .primary:not(:disabled){background:var(--ink);color:white}
 .shareTeam,.count,.round{background:var(--lime);border-color:transparent;color:var(--ink)}
 .count,.round{padding:5px 12px}
-#match .entryCaption{display:block;overflow:auto;-webkit-line-clamp:unset}
 #match .card h2,#match .entryCaption{color:var(--ink)}
 #match .card .primary{max-width:360px;justify-self:center}
 dialog{border-radius:18px;border:0;padding:28px;box-shadow:0 20px 90px #0c153535}

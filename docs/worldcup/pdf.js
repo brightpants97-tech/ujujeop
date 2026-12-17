@@ -53,11 +53,14 @@ async function readPdf(file, progress) {
 function canvasBlob(canvas,type,quality) {
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('이미지 변환 실패')),type,quality));
 }
+const pdfGraphemes = typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter('ko', {granularity:'grapheme'}) : null;
 function wrapPdfText(ctx, value, width) {
   const output=[];
   for (const paragraph of String(value).replace(/\r\n?/g,'\n').split('\n')) {
     let line='';
-    for (const char of paragraph) {
+    for (const part of pdfGraphemes?.segment(paragraph) ?? paragraph) {
+      const char = part.segment ?? part;
       if (line && ctx.measureText(line+char).width>width) {
         output.push(line); line='';
       }
@@ -76,19 +79,12 @@ async function loadPdfWriter() {
   });
   return window.PDFLib;
 }
-function fitPdfText(ctx,text,width,maxLines,startSize,minSize,weight) {
-  for(let size=startSize;size>=minSize;size-=2){
-    ctx.font=weight+' '+size+'px "Malgun Gothic","Apple SD Gothic Neo",sans-serif';
-    const lines=wrapPdfText(ctx,text,width);
-    const leading=Math.ceil(size*1.4);
-    if(lines.length<=maxLines)return {lines,size,leading};
-    if(size===minSize){
-      const visible=lines.slice(0,maxLines);
-      const last=Array.from(visible.pop().trimEnd());
-      while(last.length && ctx.measureText(last.join('')+'…').width>width)last.pop();
-      visible.push(last.join('')+'…');
-      return {lines:visible,size,leading};
-    }
+const pdfFont = (weight, size) => weight+' '+size+'px "Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+function fitPdfTitle(ctx, name) {
+  for (let size=64; size>=24; size-=2) {
+    ctx.font=pdfFont(800,size);
+    const lines=wrapPdfText(ctx,name,pdfColumnWidth);
+    if (lines.length<=2 || size===24) return {lines,size,leading:Math.ceil(size*1.4)};
   }
 }
 async function candidatePicture(entry,signal) {
@@ -113,9 +109,29 @@ async function candidatePicture(entry,signal) {
   throw Error('「'+entry.name+'」 썸네일을 가져올 수 없어요. 후보 목록에서 대표 이미지를 선택한 뒤 다시 저장해 주세요.');
 }
 const pdfColumnWidth=876;
-const pdfBodyFont='600 34px "Malgun Gothic","Apple SD Gothic Neo",sans-serif';
-async function drawPdfPicture(ctx,entry,left,signal) {
-  const width=pdfColumnWidth,top=44,height=542;
+function layoutPdfPair(ctx, columns) {
+  const titleHeight=Math.max(...columns.map(({title})=>title.lines.length*title.leading));
+  const fixedHeight=44+26+titleHeight+14+38; // margins and gaps around the image, title and description
+  const available=1080-fixedHeight;
+  // Both sides share the same image height, body font and first baseline.
+  for (let size=34; size>=20; size-=2) {
+    ctx.font=pdfFont(600,size);
+    for (const column of columns) {
+      column.lines=wrapPdfText(ctx,column.entry.description||'',pdfColumnWidth);
+    }
+    const leading=Math.ceil(size*1.4);
+    const bodyHeight=Math.max(...columns.map(column=>column.lines.length))*leading;
+    const imageHeight=Math.max(340,Math.min(542,available-bodyHeight));
+    if (bodyHeight+imageHeight<=available || size===20) {
+      const titleTop=44+imageHeight+26;
+      const bodyTop=titleTop+titleHeight+14;
+      const height=Math.max(1080,bodyTop+bodyHeight+38);
+      return {size,leading,imageHeight,titleTop,bodyTop,height};
+    }
+  }
+}
+async function drawPdfPicture(ctx,entry,left,height,signal) {
+  const width=pdfColumnWidth,top=44;
   const image=await candidatePicture(entry,signal);
   const w=image.naturalWidth||image.width, h=image.naturalHeight||image.height;
   const scale=Math.min(width/w,height/h);
@@ -125,19 +141,46 @@ async function drawPdfPicture(ctx,entry,left,signal) {
     ctx.drawImage(image,left+(width-w*scale)/2,top+(height-h*scale)/2,w*scale,h*scale);
   }finally{image.close?.();}
 }
-function drawPdfColumn(ctx,column,firstPage,offset,capacity) {
-  const {left,title,lines}=column;
-  const center=left+pdfColumnWidth/2;
-  ctx.textBaseline='top';
-  ctx.textAlign='center';
-  ctx.font='800 '+title.size+'px "Malgun Gothic","Apple SD Gothic Neo",sans-serif';
-  ctx.fillStyle='#101110';
-  const titleTop=firstPage?612:44;
-  title.lines.forEach((line,n)=>ctx.fillText(line,center,titleTop+n*title.leading));
-  ctx.font=pdfBodyFont;
-  ctx.fillStyle='#272824';
-  const bodyTop=firstPage?802:236;
-  lines.slice(offset,offset+capacity).forEach((line,n)=>ctx.fillText(line,center,bodyTop+n*48));
+async function drawPdfPair(pdf,canvas,ctx,columns,progress) {
+  const layout=layoutPdfPair(ctx,columns);
+  // Use strips on a single PDF page so very long notes never exceed canvas height limits.
+  const page=pdf.addPage([canvas.width/2,layout.height/2]);
+  let top=0;
+  while (top<layout.height) {
+    progress.signal.throwIfAborted();
+    let height=layout.height-top;
+    if (height>1080) {
+      // End each strip between lines, never through a glyph.
+      const header=top===0 ? layout.bodyTop : 0;
+      height=header+Math.floor((1080-header)/layout.leading)*layout.leading;
+    }
+    canvas.height=height;
+    ctx.fillStyle='#efeee9';
+    ctx.fillRect(0,0,canvas.width,height);
+    ctx.textBaseline='top';
+    ctx.textAlign='center';
+    for (const {entry,left,title,lines} of columns) {
+      const center=left+pdfColumnWidth/2;
+      if (top===0) {
+        await drawPdfPicture(ctx,entry,left,layout.imageHeight,progress.signal);
+        ctx.font=pdfFont(800,title.size);
+        ctx.fillStyle='#101110';
+        title.lines.forEach((line,n)=>ctx.fillText(line,center,layout.titleTop+n*title.leading));
+      }
+      ctx.font=pdfFont(600,layout.size);
+      ctx.fillStyle='#272824';
+      const first=Math.max(0,Math.floor((top-layout.bodyTop)/layout.leading));
+      for (let i=first; i<lines.length; i++) {
+        const y=layout.bodyTop+i*layout.leading-top;
+        if (y>=height) break;
+        ctx.fillText(lines[i],center,y);
+      }
+    }
+    const image=await canvasBlob(canvas,'image/jpeg',.96);
+    const bitmap=await pdf.embedJpg(await image.arrayBuffer());
+    top+=height;
+    page.drawImage(bitmap,{x:0,y:(layout.height-top)/2,width:canvas.width/2,height:height/2});
+  }
 }
 async function exportPdfDocument(doc,progress) {
   const lib=await loadPdfWriter();
@@ -152,30 +195,12 @@ async function exportPdfDocument(doc,progress) {
   for(const row of rows){
     const columns=row.map((id,side)=>{
       const entry=lookup.get(id);
-      const name=(entry.name.trim()||fallbackName(entry)).slice(0,100);
-      const title=fitPdfText(ctx,name,pdfColumnWidth,2,64,36,800);
-      ctx.font=pdfBodyFont;
-      const lines=wrapPdfText(ctx,entry.description||'',pdfColumnWidth);
-      return {entry,left:side===0?56:988,title,lines};
+      const title=fitPdfTitle(ctx,entry.name.trim()||fallbackName(entry));
+      return {entry,left:side===0?56:988,title};
     });
-    const lineCount=Math.max(...columns.map(column=>column.lines.length));
-    let offset=0;
-    do {
-      progress.signal.throwIfAborted();
-      const firstPage=offset===0;
-      const capacity=firstPage?5:17;
-      ctx.fillStyle='#efeee9';ctx.fillRect(0,0,canvas.width,canvas.height);
-      for(const column of columns){
-        if(firstPage){
-          progress.update((++completed)+' / '+doc.entries.length+' 후보 저장 중…');
-          await drawPdfPicture(ctx,column.entry,column.left,progress.signal);
-        }
-        drawPdfColumn(ctx,column,firstPage,offset,capacity);
-      }
-      const bitmap=await pdf.embedJpg(await (await canvasBlob(canvas,'image/jpeg',.96)).arrayBuffer());
-      pdf.addPage([960,540]).drawImage(bitmap,{x:0,y:0,width:960,height:540});
-      offset+=capacity;
-    } while(offset<lineCount);
+    progress.update((completed+columns.length)+' / '+doc.entries.length+' 후보 저장 중…');
+    await drawPdfPair(pdf,canvas,ctx,columns,progress);
+    completed+=columns.length;
   }
 
   progress.update('월드컵 파일 저장 중…');
