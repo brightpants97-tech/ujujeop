@@ -2,16 +2,35 @@
 const projectMagic = 'PICKCUP1';
 const projectFormat = 'application/octet-stream';
 
+// A bye is last in the draw but first in the following round.
+function roundPool(round) {
+  return round.size % 2 ? [...round.pairs, round.next[0]] : round.pairs;
+}
+
+function advancedFrom(pool, survivors, candidates) {
+  if (!Array.isArray(pool) || pool.length <= survivors.length ||
+      Math.ceil(pool.length / 2) !== survivors.length ||
+      new Set(pool).size !== pool.length || !pool.every(id => candidates.has(id))) return false;
+  const bye = pool.length % 2;
+  if (bye && pool[pool.length - 1] !== survivors[0]) return false;
+  for (let i = 0; i < pool.length - bye; i += 2) {
+    const winner = survivors[bye + i / 2];
+    if (winner !== pool[i] && winner !== pool[i + 1]) return false;
+  }
+  return true;
+}
+
 function packGame(round) {
   if (!round) return null;
   return {
     size: round.size, index: round.index,
     pairs: round.pairs.map(entry => entry.id),
     next: round.next.map(entry => entry.id),
+    previousRounds: round.previousRounds.map(pool => pool.map(entry => entry.id)),
     champion: round.champion?.id ?? null
   };
 }
-function unpackGame(state, candidates) {
+function unpackGame(state, candidates, seeds = null) {
   if (state === null) return null;
   const ids = new Map(candidates.map(entry => [entry.id, entry]));
   const valid = test => { if (!test) throw Error('대진 기록을 읽을 수 없어요.'); };
@@ -40,8 +59,26 @@ function unpackGame(state, candidates) {
   const playable=waiting.length-waiting.length%2;
   const activePairs=pairs.concat(waiting.slice(0,playable));
   const advancing=waiting.slice(playable).concat(next.slice(byes));
-  return {size:pairs.length+byes, index, pairs:activePairs.map(id => ids.get(id)), next:advancing.map(id => ids.get(id)),
-          champion:champion === null ? null : ids.get(champion)};
+  const round = {
+    size: pairs.length + byes, index,
+    pairs: activePairs.map(id => ids.get(id)),
+    next: advancing.map(id => ids.get(id)),
+    champion: champion === null ? null : ids.get(champion),
+    previousRounds: []
+  };
+  let survivors = roundPool(round).map(entry => entry.id);
+  const history = state.previousRounds ?? [];
+  valid(Array.isArray(history));
+  for (let i = history.length - 1; i >= 0; i--) {
+    valid(advancedFrom(history[i], survivors, ids));
+    survivors = history[i];
+  }
+  round.previousRounds = history.map(pool => pool.map(id => ids.get(id)));
+  // Older projects can recover the first round if the saved seeds prove every pairing.
+  if (!state.previousRounds && advancedFrom(seeds, survivors, ids)) {
+    round.previousRounds.push(seeds.map(id => ids.get(id)));
+  }
+  return round;
 }
 function makeProjectFile(doc) {
   const images = [];

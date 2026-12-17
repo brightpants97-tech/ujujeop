@@ -12,6 +12,7 @@ const paths = {
   folder:'<path d="M3 7V5a1 1 0 0 1 1-1h5l3 3h8a1 1 0 0 1 1 1v2M3 8v11a1 1 0 0 0 1 1h14l3-10H7l-3 9"/>',
   play:'<path fill="currentColor" stroke="none" d="M6 3.8c0-.8.9-1.3 1.6-.9l13 8.2a1 1 0 0 1 0 1.8l-13 8.2c-.7.4-1.6-.1-1.6-.9z"/>',
   plus:'<path d="M12 4v16M4 12h16"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',
+  undo:'<path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v3"/>',
   replay:'<path d="M4 11a8 8 0 1 1 1.5 6M4 4v7h7"/>'
 };
 const icon = key => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[key]+'</svg>';
@@ -128,9 +129,9 @@ function addVideo(video,name){
 function shuffle(items){
   const out=[...items];for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;
 }
-function prepareRound(pool){
+function prepareRound(pool, previousRounds = []){
   const rows=firstRoundRows(pool);
-  game={size:pool.length,pairs:rows.filter(row=>row.length===2).flat(),
+  game={size:pool.length,previousRounds,pairs:rows.filter(row=>row.length===2).flat(),
     next:rows.filter(row=>row.length===1).flat(),index:0,champion:null};
 }
 function start(){
@@ -162,11 +163,33 @@ function choose(entry){
   game.next.push(entry);game.index+=2;
   if(game.index>=game.pairs.length){
     if(game.next.length===1)game.champion=game.next[0];
-    else prepareRound(game.next);
+    else {
+      game.previousRounds.push(roundPool(game));
+      prepareRound(game.next, game.previousRounds);
+    }
   }
   save();renderGame();window.scrollTo(0,0);
 }
+function undoChoice() {
+  if (!game) return;
+  if (game.index === 0) {
+    const previous = game.previousRounds.pop();
+    if (!previous) return;
+    // The current draw is the complete list of qualifiers from the previous round.
+    const qualifiers = roundPool(game);
+    prepareRound(previous, game.previousRounds);
+    game.next = qualifiers;
+    game.index = game.pairs.length;
+  }
+  game.champion = null;
+  game.next.pop();
+  game.index -= 2;
+  save();
+  renderGame();
+  window.scrollTo(0, 0);
+}
 function renderGame(){
+  $('undoChoice').disabled = game.index === 0 && !game.previousRounds.length;
   const m=$('match');m.replaceChildren();$('resultActions').hidden=!game.champion;
   if(game.champion){$('round').textContent='우승';$('progress').textContent='최종 우승 후보';m.append(mediaCard(game.champion,true));return;}
   $('round').textContent=game.size===2?'결승':game.size+'강';
@@ -195,6 +218,7 @@ async function init(){
     if(!video){notify('영상의 유튜브 링크를 확인해 주세요.');$('youtube').focus();return;}
     addVideo(video,$('videoName').value);$('videoBox').reset();$('youtube').focus();};
   $('start').onclick=start;$('again').onclick=start;
+  $('undoChoice').onclick=undoChoice;
   $('edit').onclick=()=>game.champion?back():$('leave').showModal();
   $('stay').onclick=()=>$('leave').close();
   $('exitGame').onclick=()=>{

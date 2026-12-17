@@ -171,10 +171,10 @@ function loadProject(project) {
   const doc = project.doc;
   entries = doc.entries.map(entry => ({...entry}));
   $('topic').value = doc.topic;
-  game = unpackGame(doc.game, entries);
+  game = unpackGame(doc.game, entries, doc.seeds);
   seedOrder=doc.seeds?.slice()??null;
   if(!seedOrder && game && game.size===entries.length){
-    seedOrder=[...game.pairs,...game.next.slice(0,game.size%2)].map(entry=>entry.id);
+    seedOrder=roundPool(game).map(entry=>entry.id);
   }
   $('editor').hidden = !!game;
   $('game').hidden = !game;

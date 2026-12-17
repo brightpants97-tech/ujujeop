@@ -16,6 +16,10 @@ main{width:min(89%,1350px);margin:0 auto 60px}
 .primary:not(:disabled){background:var(--ink);color:white}
 .shareTeam,.count,.round{background:var(--lime);border-color:transparent;color:var(--ink)}
 .count,.round{padding:5px 12px}
+.gamebar{flex-wrap:wrap;gap:8px}
+.gameActions{display:flex;gap:8px}
+.gameStatus{margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+#undoChoice:disabled{opacity:.45}
 #match .card h2,#match .entryCaption{color:var(--ink)}
 #match .card .primary{max-width:360px;justify-self:center}
 dialog{border-radius:18px;border:0;padding:28px;box-shadow:0 20px 90px #0c153535}
@@ -52,7 +56,9 @@ dialog::backdrop{background:#11193266}
   .site-nav .help i,.team-link span{display:none}
   .intro:has(#createTopic){align-items:flex-start;flex-direction:column;gap:16px}
   .columns{margin-top:16px;padding-top:22px}.panel h2{font-size:18px}
-  .gameStatus{gap:6px}.gameStatus .minor,.gamebar .minor{font-size:13px;padding:7px 9px}
+  .gameActions,.gameStatus{gap:6px}
+  .gameActions i[data-icon]{display:none}
+  .gameStatus .minor,.gamebar .minor{font-size:13px;padding:7px 9px}
   .transferActions{flex-wrap:wrap}.transferActions button{white-space:nowrap}
   .row{gap:4px}.row .remove{padding:4px}.row .thumb{width:42px}
   dialog{padding:20px}
