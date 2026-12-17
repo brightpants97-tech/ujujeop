@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f1eb"><title>이상형 월드컵 · 우주접</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="studio.css">
+<script src="config.js" defer></script>
+<script src="team.js" defer></script>
+<script src="project-file.js" defer></script><script src="projects.js" defer></script><script src="seeding.js" defer></script><script src="pdf.js" defer></script><script src="app.js" defer></script></head>
+<body>
+<header class="site-nav">
+  <a class="logo" href="../index.html" aria-label="우주접 홈"><img src="../assets/logo.png" alt="우주접"></a>
+  <nav><a href="../index.html">홈</a><a href="./index.html" aria-current="page">이상형 월드컵</a></nav>
+  <div class="actions">
+    <button class="help" id="openProjects"><i data-icon="folder"></i>내 월드컵</button>
+    <button class="help" id="openHelp"><i data-icon="help"></i>이용 방법</button>
+    <button class="team-link" id="openTeam">팀 보관함 <span aria-hidden="true">↗</span></button>
+  </div>
+</header>
+<main id="editor">
+  <div class="intro">
+    <h1>이상형 월드컵</h1>
+    <div class="edit-actions">
+      <button type="button" class="minor" id="createTopic"><i data-icon="plus"></i>새 주제 만들기</button>
+      <button type="button" class="minor shareTeam"><i data-icon="upload"></i>팀에 저장</button>
+    </div>
+  </div>
+<div class="columns"><div class="setup"><section class="panel topic"><h2><span class="ico" data-icon="edit"></span><label for="topic">월드컵 주제</label></h2><input id="topic" maxlength="120" placeholder="예) 내가 가장 좋아하는 무대는?" autocomplete="off"></section>
+<section class="panel add"><h2><span class="ico" data-icon="layers"></span>후보 추가</h2><div class="tabs" role="group" aria-label="후보 유형"><button id="imageTab" aria-pressed="true"><i data-icon="image"></i>이미지</button><button id="videoTab" aria-pressed="false"><i data-icon="video"></i>유튜브 영상</button></div>
+<div id="imageBox"><div class="drop" id="drop"><span class="uploadIcon" data-icon="upload"></span><strong>이미지를 여기에 놓아주세요</strong><small>복사한 이미지는 <kbd id="pasteKey">Ctrl</kbd> + <kbd>V</kbd>로 붙여넣기</small><button id="browse" class="minor"><i data-icon="folder"></i>파일 선택</button><input type="file" id="files" accept="image/*" multiple hidden></div></div>
+<form id="videoBox" hidden><label for="youtube">유튜브 링크</label><input id="youtube" type="text" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off"><label for="videoName">후보 이름 <small>(선택)</small></label><input id="videoName" maxlength="100" placeholder="영상 이름 입력"><button class="minor" type="submit"><i data-icon="plus"></i>영상 추가</button></form></section></div>
+<section class="panel library"><div class="listHeading"><h2><span class="ico" data-icon="grid"></span>후보 목록</h2><span class="count" id="count">0개</span></div><div id="list"></div><div class="empty" id="empty"><div class="emptyArt" aria-hidden="true"><i></i><span data-icon="image"></span></div><strong>아직 등록된 후보가 없어요</strong><p>이미지나 유튜브 영상을 추가해 주세요.</p></div><div class="startArea"><p id="status">후보 2개부터 시작할 수 있어요.</p><button class="minor" id="openSeeds" disabled>대진 설정</button><button id="start" class="primary" disabled><i data-icon="play"></i>월드컵 시작하기</button></div></section></div></main>
+<main id="game" hidden><div class="gamehead"><div class="gamebar"><button id="edit" class="minor"><i data-icon="edit"></i>편집으로</button><div class="gameStatus"><button class="minor shareTeam">팀에 저장</button><span id="liveSave" role="status"></span><span class="round" id="round"></span></div></div><h1 id="gameTopic"></h1><p id="progress"></p></div><div id="match"></div><div id="resultActions" hidden><button id="again" class="primary"><i data-icon="replay"></i>다시 대결하기</button></div></main>
+<dialog id="seedDialog" aria-labelledby="seedHeading">
+<div class="projectHead"><h2 id="seedHeading">첫 라운드 대진</h2><form method="dialog"><button class="remove" aria-label="닫기"><i data-icon="close"></i></button></form></div>
+<div class="seedTools"><p>후보 목록 순서로 배치하거나 랜덤으로 섞으세요. 아래에서 상대를 직접 바꿀 수도 있어요.</p><div class="seedModes"><button type="button" class="minor" id="manualSeeds">내가 정한 순서</button><button type="button" class="minor" id="shuffleSeeds">랜덤 섞기</button></div></div>
+<div id="seedRows"></div><p role="alert" id="seedError"></p>
+<div class="transferActions"><button class="minor" id="seedPdf">이 대진 PDF 저장</button><button class="primary" id="seedStart">이 대진으로 시작</button></div></dialog><dialog id="projects" aria-labelledby="projectsHeading">
+  <div class="projectHead"><h2 id="projectsHeading">내 월드컵</h2><form method="dialog"><button class="remove" aria-label="닫기"><i data-icon="close"></i></button></form></div>
+  <p id="storageStatus" role="status"></p>
+  <button class="minor" id="newProject"><i data-icon="plus"></i>새 주제 만들기</button>
+  <div id="projectList"></div><p id="noProjects">아직 저장된 주제가 없어요.</p>
+  <div class="transfer"><h3>저장 및 가져오기</h3><p>첫 라운드의 대진 순서대로 한 쌍씩 저장하며, 긴 설명은 다음 페이지로 이어집니다. 후보가 홀수이면 마지막 한 명만 부전승으로 단독 페이지에 담깁니다. PickCup에서 저장한 PDF와 .pickcup 파일은 다시 열어 대결을 이어갈 수 있어요.</p>
+  <div class="transferActions"><button class="primary" id="exportProject">원본 내보내기</button><button class="minor" id="exportPdf">PDF 저장</button><button class="minor" id="importProject">파일 가져오기</button></div>
+  <input type="file" id="projectFile" accept=".pickcup,.pdf,application/pdf" hidden><p id="importError" role="alert"></p></div>
+</dialog><dialog id="pdfProgress" aria-labelledby="pdfProgressTitle"><h2 id="pdfProgressTitle"></h2><p id="pdfMessage" role="status"></p><button class="minor" id="cancelPdf">취소</button></dialog><dialog id="guide"><h2>이용 방법</h2><ol><li>상단에 월드컵 주제를 입력하세요.</li><li>이미지를 붙여넣거나 유튜브 링크를 추가하세요. 목록에서 후보 이름과 특징을 입력하세요. 내 월드컵에서 모든 후보를 PDF 한 파일로 저장할 수 있어요.</li><li>후보가 2개 이상이면 시작하세요. 영상을 카드에서 재생하고, 더 마음에 드는 후보를 선택하세요.</li><li>다른 주제를 만들 때는 편집 화면 상단의 새 주제 만들기를 누르세요. 창이 닫히면 같은 브라우저에서 다시 실행해 이어가세요. 다른 기기에서는 팀 보관함에서 공유한 주제를 열거나 내보낸 파일을 가져오세요. 팀원과 변경 사항을 공유하려면 팀에 저장을 다시 누르세요.</li></ol><form method="dialog"><button class="primary">확인</button></form></dialog>
+<dialog id="deleteTopicDialog" aria-labelledby="deleteTopicHeading"><h2 id="deleteTopicHeading">주제를 삭제할까요?</h2><p><strong id="deleteTopicName"></strong>의 후보와 대결 기록이 이 브라우저에서 삭제됩니다.</p><p id="deleteTopicError" role="alert"></p><form method="dialog" class="dialogActions"><button class="minor" autofocus>취소</button><button type="button" class="primary" id="deleteTopicConfirm">주제 삭제</button></form></dialog><dialog id="leave"><h2>편집용 복사본을 열까요?</h2><p>지금 대진은 내 월드컵에 보관됩니다. 후보 수정은 새 복사본에서 이어갑니다.</p><div class="dialogActions"><button class="minor" id="stay">계속 대결</button><button class="primary" id="exitGame">복사본 편집</button></div></dialog>
+<dialog id="team" aria-labelledby="teamTitle">
+  <div class="projectHead">
+    <h2 id="teamTitle">팀 보관함</h2>
+    <form method="dialog"><button class="remove" aria-label="닫기"><i data-icon="close"></i></button></form>
+  </div>
+  <p id="teamSetup" hidden>팀 보관함을 연결하려면 사이트 관리자가 Supabase 설정을 완료해야 해요. 지금은 내 월드컵에서 이 기기에 저장하거나 파일로 내보낼 수 있어요.</p>
+  <form id="login" hidden>
+    <p>등록된 팀원 계정으로 로그인하세요.</p>
+    <label>이메일<input id="teamEmail" type="email" autocomplete="username" required></label>
+    <label>비밀번호<input id="teamPassword" type="password" autocomplete="current-password" required></label>
+    <button class="primary">로그인</button>
+  </form>
+  <section id="teamView" hidden>
+    <div class="account"><span id="who"></span><button id="logout">로그아웃</button></div>
+    <div class="saveBox">
+      <strong id="currentTopic"></strong>
+      <p id="teamHint"></p>
+      <div class="transferActions">
+        <button class="primary" id="pushTeam">팀에 저장</button>
+        <button class="minor" id="forkTeam" hidden>새 사본으로 저장</button>
+      </div>
+    </div>
+    <div class="projectHead"><h3>공유 월드컵</h3><button class="minor" id="refreshTeam">새로고침</button></div>
+    <div id="teamList"></div>
+    <p>공유한 주제를 열면 이 브라우저에도 사본이 저장됩니다. 편집 내용과 진행 기록을 공유하려면 팀에 저장을 누르세요.</p>
+  </section>
+  <p id="teamStatus" role="status" aria-live="polite"></p>
+</dialog>
+<div class="toast" role="status" id="toast" hidden></div></body></html>
