@@ -190,6 +190,7 @@ function undoChoice() {
 }
 function renderGame(){
   $('undoChoice').disabled = game.index === 0 && !game.previousRounds.length;
+  $('gameImage').hidden = !!game.champion;
   const m=$('match');m.replaceChildren();$('resultActions').hidden=!game.champion;
   if(game.champion){$('round').textContent='우승';$('progress').textContent='최종 우승 후보';m.append(mediaCard(game.champion,true));return;}
   $('round').textContent=game.size===2?'결승':game.size+'강';
@@ -202,7 +203,7 @@ async function init(){
   $('editor').inert=true;await restore();setupProjects();$('editor').inert=false;
   $('openHelp').onclick=()=>$('guide').showModal();$('topic').oninput=save;
   $('imageTab').onclick=()=>switchTab('image');$('videoTab').onclick=()=>{switchTab('video');$('youtube').focus();};
-  setupPdf();setupSeeding();setupTeam();
+  setupPdf();setupSeeding();setupTeam();setupPairImage();
   $('browse').onclick=()=>$('files').click();$('files').onchange=e=>{addFiles(e.target.files);e.target.value='';};
   $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over');};
   $('drop').ondragleave=()=>$('drop').classList.remove('over');

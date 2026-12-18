@@ -24,6 +24,34 @@ main{width:min(89%,1350px);margin:0 auto 60px}
 #match .card .primary{max-width:360px;justify-self:center}
 dialog{border-radius:18px;border:0;padding:28px;box-shadow:0 20px 90px #0c153535}
 dialog::backdrop{background:#11193266}
+#pairDialog{width:min(780px,94vw);max-width:94vw;max-height:94dvh;overflow:auto}
+#pairDialog select,#pairDialog input[type=number]{
+  display:block;width:100%;min-width:0;padding:9px 10px;font:inherit;font-size:15px;
+  border:1px solid var(--line);border-radius:8px;color:var(--ink);background:#fff
+}
+#pairSelect{margin-top:16px}
+.frameSettings,.frameZoom{display:grid;gap:14px;margin:16px 0}
+.frameSettings{grid-template-columns:2fr 1fr 1fr}
+.frameZoom{grid-template-columns:1fr 1fr}
+#pairDialog label{display:grid;gap:6px;min-width:0;font-size:13px;font-weight:650}
+#pairDialog input[type=range]{margin:0;min-width:0;width:100%;padding:4px 0;border:0;accent-color:var(--ink);cursor:pointer}
+.framePreview{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:#e7e4dd;overflow:hidden}
+#pairCanvas{width:min(100%,var(--preview-width));height:auto;cursor:grab;touch-action:none;user-select:none}
+#pairCanvas:active{cursor:grabbing}
+#pairDialog p{font-size:14px;margin:9px 0 0;color:var(--muted)}
+#pairDialog #frameMessage{padding:32px 18px;text-align:center;margin:0}
+#frameStatus:empty,#frameMessage:empty{display:none}
+#pairDialog #frameStatus{color:var(--ink)}
+#pairDialog #frameStatus.error{color:#92362e}
+#seedDialog .transferActions{flex-wrap:wrap;gap:8px}
+#seedDialog .transferActions button{flex:1 1 auto}
+@media(max-width:540px){
+  .frameSettings{grid-template-columns:1fr 1fr;gap:10px}
+  .frameSettings label:first-child{grid-column:1/-1}
+  #pairDialog .transferActions{gap:8px}
+  .gameActions{flex-wrap:wrap}
+  #pairDialog .transferActions button{padding-inline:9px;font-size:14px}
+}
 #team{width:min(540px,94vw);max-width:94vw;overflow:auto;max-height:90dvh}
 #team p{font-size:14px;color:var(--muted);margin:12px 0;overflow-wrap:anywhere}
 #team h3{font-size:17px;margin:22px 0}
