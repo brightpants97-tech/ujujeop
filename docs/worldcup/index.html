@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f1eb"><title>이상형 월드컵 · 우주접</title><link rel="stylesheet" href="style.css?v=nowrap2"><link rel="stylesheet" href="../assets/site.css">
-<link rel="stylesheet" href="studio.css?v=pair1">
+<link rel="stylesheet" href="studio.css?v=copy1">
 <script src="config.js" defer></script>
 <script src="team.js?v=team-delete1" defer></script>
-<script src="project-file.js?v=undo1" defer></script><script src="projects.js?v=undo1" defer></script><script src="seeding.js" defer></script><script src="pdf.js?v=nowrap2" defer></script><script src="pair-image.js" defer></script><script src="app.js?v=pair1" defer></script></head>
+<script src="project-file.js?v=undo1" defer></script><script src="projects.js?v=undo1" defer></script><script src="seeding.js" defer></script><script src="pdf.js?v=nowrap2" defer></script><script src="pair-image.js?v=copy1" defer></script><script src="app.js?v=copy1" defer></script></head>
 <body>
 <header class="site-nav">
   <a class="logo" href="../index.html" aria-label="우주접 홈"><img src="../assets/logo.png" alt="우주접"></a>
@@ -30,10 +30,10 @@
 <main id="game" hidden><div class="gamehead"><div class="gamebar"><div class="gameActions">
   <button type="button" id="undoChoice" class="minor" disabled><i data-icon="undo"></i>이전 대진</button>
   <button id="edit" class="minor"><i data-icon="edit"></i>편집으로</button>
-</div><div class="gameStatus"><button class="minor" id="gameImage">이미지 저장</button><button class="minor shareTeam">팀에 저장</button><span id="liveSave" role="status"></span><span class="round" id="round"></span></div></div><h1 id="gameTopic"></h1><p id="progress"></p></div><div id="match"></div><div id="resultActions" hidden><button id="again" class="primary"><i data-icon="replay"></i>다시 대결하기</button></div></main>
+</div><div class="gameStatus"><button class="minor" id="gameImage">프레임·저장</button><button class="minor" id="copyGame">이미지 복사</button><button class="minor shareTeam">팀에 저장</button><span id="liveSave" role="status"></span><span class="round" id="round"></span></div></div><h1 id="gameTopic"></h1><p id="progress"></p></div><div id="match"></div><div id="resultActions" hidden><button id="again" class="primary"><i data-icon="replay"></i>다시 대결하기</button></div></main>
 <dialog id="pairDialog" aria-labelledby="pairHeading">
   <div class="projectHead">
-    <h2 id="pairHeading">대진 이미지 저장</h2>
+    <h2 id="pairHeading">대진 이미지</h2>
     <form method="dialog"><button class="remove" aria-label="닫기"><i data-icon="close"></i></button></form>
   </div>
   <select id="pairSelect" aria-label="저장할 대진"></select>
@@ -62,7 +62,8 @@
   </div>
   <div class="transferActions">
     <button class="minor" id="resetFrame">위치·확대 초기화</button>
-    <button class="primary" id="savePair" disabled>PNG 저장</button>
+    <button class="minor" id="savePair" disabled>PNG 저장</button>
+    <button class="primary" id="copyPair" disabled>이미지 복사</button>
   </div>
   <p id="frameStatus" role="status"></p>
 </dialog>
@@ -70,7 +71,7 @@
 <div class="projectHead"><h2 id="seedHeading">첫 라운드 대진</h2><form method="dialog"><button class="remove" aria-label="닫기"><i data-icon="close"></i></button></form></div>
 <div class="seedTools"><p>후보 목록 순서로 배치하거나 랜덤으로 섞으세요. 아래에서 상대를 직접 바꿀 수도 있어요.</p><div class="seedModes"><button type="button" class="minor" id="manualSeeds">내가 정한 순서</button><button type="button" class="minor" id="shuffleSeeds">랜덤 섞기</button></div></div>
 <div id="seedRows"></div><p role="alert" id="seedError"></p>
-<div class="transferActions"><button class="minor" id="seedImage">이미지 저장</button><button class="minor" id="seedPdf">이 대진 PDF 저장</button><button class="primary" id="seedStart">이 대진으로 시작</button></div></dialog><dialog id="projects" aria-labelledby="projectsHeading">
+<div class="transferActions"><button class="minor" id="seedImage">이미지 복사·저장</button><button class="minor" id="seedPdf">이 대진 PDF 저장</button><button class="primary" id="seedStart">이 대진으로 시작</button></div></dialog><dialog id="projects" aria-labelledby="projectsHeading">
   <div class="projectHead"><h2 id="projectsHeading">내 월드컵</h2><form method="dialog"><button class="remove" aria-label="닫기"><i data-icon="close"></i></button></form></div>
   <p id="storageStatus" role="status"></p>
   <button class="minor" id="newProject"><i data-icon="plus"></i>새 주제 만들기</button>

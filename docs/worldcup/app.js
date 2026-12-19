@@ -190,7 +190,7 @@ function undoChoice() {
 }
 function renderGame(){
   $('undoChoice').disabled = game.index === 0 && !game.previousRounds.length;
-  $('gameImage').hidden = !!game.champion;
+  $('gameImage').hidden = $('copyGame').hidden = !!game.champion;
   const m=$('match');m.replaceChildren();$('resultActions').hidden=!game.champion;
   if(game.champion){$('round').textContent='우승';$('progress').textContent='최종 우승 후보';m.append(mediaCard(game.champion,true));return;}
   $('round').textContent=game.size===2?'결승':game.size+'강';

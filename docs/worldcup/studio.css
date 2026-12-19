@@ -43,12 +43,15 @@ dialog::backdrop{background:#11193266}
 #frameStatus:empty,#frameMessage:empty{display:none}
 #pairDialog #frameStatus{color:var(--ink)}
 #pairDialog #frameStatus.error{color:#92362e}
+#pairDialog .transferActions{flex-wrap:wrap}
+#resetFrame{margin-right:auto}
 #seedDialog .transferActions{flex-wrap:wrap;gap:8px}
 #seedDialog .transferActions button{flex:1 1 auto}
 @media(max-width:540px){
   .frameSettings{grid-template-columns:1fr 1fr;gap:10px}
   .frameSettings label:first-child{grid-column:1/-1}
-  #pairDialog .transferActions{gap:8px}
+  #pairDialog .transferActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #resetFrame{grid-column:1/-1;width:100%}
   .gameActions{flex-wrap:wrap}
   #pairDialog .transferActions button{padding-inline:9px;font-size:14px}
 }

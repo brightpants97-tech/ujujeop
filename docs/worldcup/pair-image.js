@@ -9,6 +9,14 @@ function setupPairImage() {
   const preset = $('framePreset');
   const zoom = [$('zoomLeft'), $('zoomRight')];
   const saveButton = $('savePair');
+  const copyButton = $('copyPair');
+  const quickCopy = $('copyGame');
+  const modifier = $('pasteKey').textContent;
+  const copied = '이미지를 복사했어요. ' + modifier + '+V로 붙여넣으세요.';
+  for (const button of [copyButton, quickCopy]) {
+    button.title = '대진 이미지 복사 (' + modifier + '+C)';
+    button.setAttribute('aria-keyshortcuts', modifier === '⌘' ? 'Meta+C' : 'Control+C');
+  }
   const storageKey = 'pickcup/pair-frame';
   const positions = new WeakMap();
   let pairs = [];
@@ -51,9 +59,7 @@ function setupPairImage() {
   }
 
   // Calculate the crop in source pixels. The preview and the PNG use the same crop.
-  function sourceRect(side, frame) {
-    const image = images[side];
-    const view = views[side];
+  function sourceRect(image, view, frame) {
     const width = image.naturalWidth || image.width;
     const height = image.naturalHeight || image.height;
     const scale = Math.max(frame.width / 2 / width, frame.height / height) * view.zoom;
@@ -62,14 +68,14 @@ function setupPairImage() {
     return {cropWidth, cropHeight, extraX:width - cropWidth, extraY:height - cropHeight};
   }
 
-  function draw(canvas, frame) {
+  function draw(canvas, frame, pictures = images, crops = views) {
     const ctx = canvas.getContext('2d');
     const half = canvas.width / 2;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingQuality = 'high';
-    images.forEach((image, side) => {
-      const {cropWidth, cropHeight, extraX, extraY} = sourceRect(side, frame);
-      const {x, y} = views[side];
+    pictures.forEach((image, side) => {
+      const {cropWidth, cropHeight, extraX, extraY} = sourceRect(image, crops[side], frame);
+      const {x, y} = crops[side];
       ctx.drawImage(image, x * extraX, y * extraY, cropWidth, cropHeight,
         side * half, 0, half, canvas.height);
     });
@@ -80,7 +86,7 @@ function setupPairImage() {
     const ready = images.length === 2 && !!frame;
     drag = null;
     status('');
-    saveButton.disabled = !ready || saving;
+    copyButton.disabled = saveButton.disabled = !ready || saving;
     preview.hidden = !ready;
     $('resetFrame').disabled = !ready;
     $('frameNote').textContent = '';
@@ -112,29 +118,40 @@ function setupPairImage() {
     drag = null;
   }
 
-  async function loadPair() {
-    clearPictures();
-    loadError = '';
-    const pair = pairs[select.selectedIndex];
-    views = pair.map(entry => {
+  function pairViews(pair) {
+    return pair.map(entry => {
       if (!positions.has(entry)) positions.set(entry, {x:0.5, y:0.5, zoom:1});
       return positions.get(entry);
     });
-    updatePreview();
-    loading = new AbortController();
-    const {signal} = loading;
+  }
+
+  async function picturesFor(pair, signal) {
     const results = await Promise.allSettled(pair.map(entry => candidatePicture(entry, signal)));
     const failure = results.find(result => result.status === 'rejected');
     if (signal.aborted || failure) {
       results.forEach(result => result.value?.close?.());
-      if (!signal.aborted) {
-        const message = failure.reason?.message;
-        loadError = message?.startsWith('「') ? message : '이미지를 열 수 없어요. 후보 파일을 확인하세요.';
-        updatePreview();
-      }
-      return;
+      const message = failure?.reason?.message;
+      throw new Error(message?.startsWith('「') ? message : '이미지를 열 수 없어요. 후보 파일을 확인하세요.');
     }
-    images = results.map(result => result.value);
+    return results.map(result => result.value);
+  }
+
+  async function loadPair() {
+    clearPictures();
+    loadError = '';
+    const pair = pairs[select.selectedIndex];
+    views = pairViews(pair);
+    updatePreview();
+    loading = new AbortController();
+    const {signal} = loading;
+    try {
+      const loaded = await picturesFor(pair, signal);
+      if (signal.aborted) return loaded.forEach(image => image.close?.());
+      images = loaded;
+    } catch (error) {
+      if (signal.aborted) return;
+      loadError = error.message;
+    }
     updatePreview();
   }
 
@@ -197,7 +214,7 @@ function setupPairImage() {
     if (drag?.id !== event.pointerId) return;
     const frame = readFrame();
     const {side, box, startX, startY, x, y} = drag;
-    const {cropWidth, cropHeight, extraX, extraY} = sourceRect(side, frame);
+    const {cropWidth, cropHeight, extraX, extraY} = sourceRect(images[side], views[side], frame);
     const clamp = value => Math.max(0, Math.min(1, value));
     if (extraX > 0.001) views[side].x = clamp(x - (event.clientX - startX) * cropWidth / (box.width / 2 * extraX));
     if (extraY > 0.001) views[side].y = clamp(y - (event.clientY - startY) * cropHeight / (box.height * extraY));
@@ -206,38 +223,112 @@ function setupPairImage() {
   };
   preview.onlostpointercapture = () => { drag = null; };
 
-  saveButton.onclick = async () => {
-    const frame = readFrame();
-    if (saving || !frame || images.length !== 2) return;
-    const round = game ? $('round').textContent : '첫 라운드';
-    const number = game ? game.index / 2 + 1 : select.selectedIndex + 1;
-    const name = $('topic').value.trim() || '월드컵';
-    const topic = round + '-' + String(number).padStart(2, '0') + '-' + name;
+  async function renderPng(frame, pictures, crops) {
     const canvas = document.createElement('canvas');
-    const {signal} = loading;
-    saving = true;
-    drag = null;
-    const controls = dialog.querySelectorAll('input,select,#resetFrame,#savePair');
-    controls.forEach(control => control.disabled = true);
-    status('PNG 만드는 중…');
     try {
       canvas.width = frame.width;
       canvas.height = frame.height;
-      draw(canvas, frame);
-      const blob = await canvasBlob(canvas, 'image/png');
-      if (signal.aborted) return;
-      downloadDocument(blob, {topic}, 'png');
-      try { localStorage.setItem(storageKey, frame.width + 'x' + frame.height); } catch {}
-      status('PNG 저장을 요청했어요.');
+      draw(canvas, frame, pictures, crops);
+      return await canvasBlob(canvas, 'image/png');
     } catch {
-      if (!signal.aborted) status('PNG를 만들 수 없어요. 프레임 크기를 줄여 다시 시도하세요.', true);
+      throw new Error('PNG를 만들 수 없어요. 프레임 크기를 줄여 다시 시도하세요.');
     } finally {
       canvas.width = 0;
+    }
+  }
+
+  function rememberFrame(frame) {
+    try { localStorage.setItem(storageKey, frame.width + 'x' + frame.height); } catch {}
+  }
+
+  async function copyPng(createPng) {
+    if (!navigator.clipboard?.write || !window.ClipboardItem) {
+      throw new Error('이 브라우저에서는 이미지 복사를 지원하지 않아요. PNG 저장을 이용해 주세요.');
+    }
+    // Start the write during the click, even if the images still need to load.
+    const pending = createPng();
+    let renderError;
+    pending.catch(error => { renderError = error; });
+    try {
+      await navigator.clipboard.write([new ClipboardItem({'image/png':pending})]);
+    } catch {
+      throw renderError || new Error('이미지 복사가 차단됐어요. 클립보드 권한을 확인하거나 PNG 저장을 이용해 주세요.');
+    }
+  }
+
+  async function exportPreview(copy) {
+    const frame = readFrame();
+    if (saving || !frame || images.length !== 2) return;
+    const {signal} = loading;
+    saving = true;
+    drag = null;
+    const controls = dialog.querySelectorAll('input,select,#resetFrame,#savePair,#copyPair');
+    controls.forEach(control => control.disabled = true);
+    status(copy ? '이미지 복사 중…' : 'PNG 만드는 중…');
+    try {
+      if (copy) {
+        await copyPng(() => renderPng(frame, images, views));
+      } else {
+        const round = game ? $('round').textContent : '첫 라운드';
+        const number = game ? game.index / 2 + 1 : select.selectedIndex + 1;
+        const name = $('topic').value.trim() || '월드컵';
+        const topic = round + '-' + String(number).padStart(2, '0') + '-' + name;
+        const blob = await renderPng(frame, images, views);
+        if (signal.aborted) return;
+        downloadDocument(blob, {topic}, 'png');
+      }
+      rememberFrame(frame);
+      if (!signal.aborted) status(copy ? copied : 'PNG 저장을 요청했어요.');
+    } catch (error) {
+      if (!signal.aborted) status(error.message, true);
+    } finally {
       saving = false;
       controls.forEach(control => control.disabled = false);
-      saveButton.disabled = images.length !== 2 || !readFrame();
+      if (signal.aborted && dialog.open) updatePreview();
+      copyButton.disabled = saveButton.disabled = images.length !== 2 || !readFrame();
+    }
+  }
+
+  saveButton.onclick = () => exportPreview(false);
+  copyButton.onclick = () => exportPreview(true);
+  quickCopy.onclick = async () => {
+    if (!game || game.champion || quickCopy.disabled) return;
+    const frame = readFrame();
+    if (!frame) return notify('프레임·저장에서 이미지 크기를 확인하세요.');
+    const pair = game.pairs.slice(game.index, game.index + 2);
+    const crops = pairViews(pair).map(view => ({...view}));
+    const controller = new AbortController();
+    quickCopy.disabled = true;
+    notify('이미지 복사 중…');
+    try {
+      await copyPng(async () => {
+        const pictures = await picturesFor(pair, controller.signal);
+        try {
+          return await renderPng(frame, pictures, crops);
+        } finally {
+          pictures.forEach(image => image.close?.());
+        }
+      });
+      rememberFrame(frame);
+      notify(copied);
+    } catch (error) {
+      notify(error.message);
+    } finally {
+      controller.abort();
+      quickCopy.disabled = false;
     }
   };
+
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey) ||
+        event.code !== 'KeyC' || event.target.isContentEditable || !window.getSelection()?.isCollapsed ||
+        event.target.closest('textarea, input:not([type=range])')) return;
+    const button = dialog.open ? copyButton : quickCopy;
+    if (!dialog.open && (!game || game.champion || $('game').hidden || document.querySelector('dialog[open]'))) return;
+    if (button.disabled) return;
+    event.preventDefault();
+    if (!event.repeat) button.click();
+  });
 
   let lastFrame;
   try { lastFrame = localStorage.getItem(storageKey); } catch {}
