@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f1eb"><title>이상형 월드컵 · 우주접</title><link rel="stylesheet" href="style.css?v=nowrap2"><link rel="stylesheet" href="../assets/site.css">
-<link rel="stylesheet" href="studio.css?v=copy1">
+<link rel="stylesheet" href="studio.css?v=fit1">
 <script src="config.js" defer></script>
 <script src="team.js?v=team-delete1" defer></script>
-<script src="project-file.js?v=undo1" defer></script><script src="projects.js?v=undo1" defer></script><script src="seeding.js" defer></script><script src="pdf.js?v=nowrap2" defer></script><script src="pair-image.js?v=copy1" defer></script><script src="app.js?v=copy1" defer></script></head>
+<script src="project-file.js?v=undo1" defer></script><script src="projects.js?v=undo1" defer></script><script src="seeding.js" defer></script><script src="pdf.js?v=nowrap2" defer></script><script src="pair-image.js?v=fit1" defer></script><script src="app.js?v=copy1" defer></script></head>
 <body>
 <header class="site-nav">
   <a class="logo" href="../index.html" aria-label="우주접 홈"><img src="../assets/logo.png" alt="우주접"></a>
@@ -57,8 +57,20 @@
   </div>
   <p id="frameNote"></p>
   <div class="frameZoom">
-    <label>왼쪽 확대<input type="range" min="100" max="300" value="100" id="zoomLeft"></label>
-    <label>오른쪽 확대<input type="range" min="100" max="300" value="100" id="zoomRight"></label>
+    <div>
+      <div class="frameSide">
+        <label for="zoomLeft">왼쪽 확대</label>
+        <label><input type="checkbox" id="fitLeft" aria-label="왼쪽 전체 보기">전체 보기</label>
+      </div>
+      <input type="range" min="100" max="300" value="100" id="zoomLeft">
+    </div>
+    <div>
+      <div class="frameSide">
+        <label for="zoomRight">오른쪽 확대</label>
+        <label><input type="checkbox" id="fitRight" aria-label="오른쪽 전체 보기">전체 보기</label>
+      </div>
+      <input type="range" min="100" max="300" value="100" id="zoomRight">
+    </div>
   </div>
   <div class="transferActions">
     <button class="minor" id="resetFrame">위치·확대 초기화</button>

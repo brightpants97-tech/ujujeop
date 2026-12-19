@@ -32,7 +32,12 @@ dialog::backdrop{background:#11193266}
 #pairSelect{margin-top:16px}
 .frameSettings,.frameZoom{display:grid;gap:14px;margin:16px 0}
 .frameSettings{grid-template-columns:2fr 1fr 1fr}
-.frameZoom{grid-template-columns:1fr 1fr}
+.frameZoom{grid-template-columns:repeat(2,minmax(0,1fr))}
+.frameSide{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+#pairDialog .frameSide label:has(input){display:flex;align-items:center;cursor:pointer;min-height:28px}
+#pairDialog input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--ink);cursor:pointer}
+#pairDialog input[type=range]:disabled{cursor:default;opacity:.45}
+@media(max-width:410px){.frameSide{flex-direction:column;align-items:flex-start}}
 #pairDialog label{display:grid;gap:6px;min-width:0;font-size:13px;font-weight:650}
 #pairDialog input[type=range]{margin:0;min-width:0;width:100%;padding:4px 0;border:0;accent-color:var(--ink);cursor:pointer}
 .framePreview{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:#e7e4dd;overflow:hidden}

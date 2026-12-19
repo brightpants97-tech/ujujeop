@@ -8,6 +8,10 @@ function setupPairImage() {
   const heightInput = $('frameHeight');
   const preset = $('framePreset');
   const zoom = [$('zoomLeft'), $('zoomRight')];
+  const fit = [$('fitLeft'), $('fitRight')];
+  const backdrop = document.createElement('canvas');
+  const background = backdrop.getContext('2d');
+  backdrop.width = backdrop.height = 'filter' in background ? 128 : 16;
   const saveButton = $('savePair');
   const copyButton = $('copyPair');
   const quickCopy = $('copyGame');
@@ -68,12 +72,37 @@ function setupPairImage() {
     return {cropWidth, cropHeight, extraX:width - cropWidth, extraY:height - cropHeight};
   }
 
+  function drawFullImage(ctx, image, frame, left, half, height) {
+    const sourceWidth = image.naturalWidth || image.width;
+    const sourceHeight = image.naturalHeight || image.height;
+    const scale = Math.min(half / sourceWidth, height / sourceHeight);
+    const fitWidth = Math.min(half, sourceWidth * scale);
+    const fitHeight = Math.min(height, sourceHeight * scale);
+
+    // Blur a small center crop and sample its interior to avoid faded borders.
+    const size = backdrop.width;
+    const {cropWidth, cropHeight, extraX, extraY} = sourceRect(image, {zoom:1}, frame);
+    background.fillStyle = '#181818';
+    background.fillRect(0, 0, size, size);
+    background.save();
+    background.filter = 'blur(6px)';
+    background.globalAlpha = 0.75;
+    background.drawImage(image, extraX / 2, extraY / 2, cropWidth, cropHeight, 0, 0, size, size);
+    background.restore();
+    ctx.drawImage(backdrop, size / 8, size / 8, size * 0.75, size * 0.75, left, 0, half, height);
+    ctx.drawImage(image, left + (half - fitWidth) / 2, (height - fitHeight) / 2, fitWidth, fitHeight);
+  }
+
   function draw(canvas, frame, pictures = images, crops = views) {
     const ctx = canvas.getContext('2d');
     const half = canvas.width / 2;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingQuality = 'high';
     pictures.forEach((image, side) => {
+      if (crops[side].fit) {
+        drawFullImage(ctx, image, frame, side * half, half, canvas.height);
+        return;
+      }
       const {cropWidth, cropHeight, extraX, extraY} = sourceRect(image, crops[side], frame);
       const {x, y} = crops[side];
       ctx.drawImage(image, x * extraX, y * extraY, cropWidth, cropHeight,
@@ -88,11 +117,14 @@ function setupPairImage() {
     status('');
     copyButton.disabled = saveButton.disabled = !ready || saving;
     preview.hidden = !ready;
+    preview.style.cursor = '';
     $('resetFrame').disabled = !ready;
     $('frameNote').textContent = '';
     zoom.forEach((slider, side) => {
-      slider.disabled = !ready;
-      slider.value = Math.round(100 * views[side].zoom);
+      fit[side].disabled = !ready;
+      fit[side].checked = views[side].fit;
+      slider.disabled = !ready || views[side].fit;
+      slider.value = views[side].fit ? 100 : Math.round(100 * views[side].zoom);
     });
     if (!ready) {
       $('frameMessage').textContent = !frame
@@ -102,7 +134,9 @@ function setupPairImage() {
     }
     $('frameMessage').textContent = '';
     $('frameNote').textContent = '한쪽 크기 ' + frame.width / 2 + ' × ' + frame.height +
-      'px · 각 이미지를 드래그해 보이는 위치를 조절하세요.';
+      'px · ' + (views.some(view => view.fit)
+        ? '전체 보기는 사진을 원본 비율로 보여주고 남는 공간을 흐린 배경으로 채워요.'
+        : '이미지를 드래그해 위치를 조절하세요. 사진이 잘리면 전체 보기를 켜세요.');
     const scale = Math.min(1, 1440 / frame.width, 1080 / frame.height);
     preview.width = Math.max(2, Math.round(frame.width * scale / 2) * 2);
     preview.height = Math.max(1, Math.round(frame.height * scale));
@@ -120,7 +154,7 @@ function setupPairImage() {
 
   function pairViews(pair) {
     return pair.map(entry => {
-      if (!positions.has(entry)) positions.set(entry, {x:0.5, y:0.5, zoom:1});
+      if (!positions.has(entry)) positions.set(entry, {x:0.5, y:0.5, zoom:1, fit:false});
       return positions.get(entry);
     });
   }
@@ -191,6 +225,10 @@ function setupPairImage() {
   };
   widthInput.oninput = heightInput.oninput = syncFrame;
   zoom.forEach((slider, side) => {
+    fit[side].onchange = () => {
+      views[side].fit = fit[side].checked;
+      updatePreview();
+    };
     slider.oninput = () => {
       views[side].zoom = slider.valueAsNumber / 100;
       status('');
@@ -206,12 +244,18 @@ function setupPairImage() {
     if (event.button !== 0 || drag || saving) return;
     const box = preview.getBoundingClientRect();
     const side = event.clientX < box.left + box.width / 2 ? 0 : 1;
+    if (views[side].fit) return;
     preview.setPointerCapture(event.pointerId);
     drag = {side, box, id:event.pointerId, startX:event.clientX, startY:event.clientY,
       x:views[side].x, y:views[side].y};
   };
   preview.onpointermove = event => {
-    if (drag?.id !== event.pointerId) return;
+    if (!drag) {
+      const side = event.offsetX < preview.clientWidth / 2 ? 0 : 1;
+      preview.style.cursor = views[side].fit ? 'default' : '';
+      return;
+    }
+    if (drag.id !== event.pointerId) return;
     const frame = readFrame();
     const {side, box, startX, startY, x, y} = drag;
     const {cropWidth, cropHeight, extraX, extraY} = sourceRect(images[side], views[side], frame);
@@ -284,7 +328,11 @@ function setupPairImage() {
     } finally {
       saving = false;
       controls.forEach(control => control.disabled = false);
-      if (signal.aborted && dialog.open) updatePreview();
+      if (signal.aborted && dialog.open) {
+        updatePreview();
+      } else {
+        zoom.forEach((slider, side) => slider.disabled = !!views[side]?.fit);
+      }
       copyButton.disabled = saveButton.disabled = images.length !== 2 || !readFrame();
     }
   }
