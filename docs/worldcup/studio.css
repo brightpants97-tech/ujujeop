@@ -91,7 +91,15 @@ dialog::backdrop{background:#11193266}
 #team h3{font-size:17px;margin:22px 0}
 #team form label{display:block;margin:20px 0;font-size:14px;font-weight:700}
 #team form input{display:block;letter-spacing:normal}
-#teamList .deleteTopic{font-size:14px;min-height:44px}
+#teamList .deleteTopic,.copyCupLink{font-size:14px;min-height:44px;white-space:nowrap}
+.copyCupLink{background:transparent;border:0;padding:8px 4px;color:var(--ink);font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#currentTopic{min-width:0}
+#teamLinkFallback{font-size:14px}
+@media(max-width:460px){
+  #teamList .projectItem{display:grid;grid-template-columns:1fr auto;gap:0 14px}
+  #teamList .projectRow{grid-column:1/-1;padding-bottom:0}
+  #teamList .copyCupLink{justify-self:end}
+}
 #sharedTitle{display:block;overflow-wrap:anywhere}
 #deleteShared .primary{background:#92362e;color:white}
 #deleteShared input{margin-top:8px}

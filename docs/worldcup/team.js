@@ -12,10 +12,42 @@ function setupTeam() {
   const deleteForm = $('deleteShared');
   const passwordInput = $('sharedPassword');
   let pendingDelete = null;
+  const params = new URLSearchParams(location.search);
+  const route = params.get('open');
+  const cupParam = route === 'team' ? params.get('cup') : null;
+  const validId = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+  let requestedCup = validId.test(cupParam) ? cupParam.toLowerCase() : null;
+  const fallback = $('teamLinkFallback');
 
   function status(message, error = false) {
+    fallback.hidden = true;
+    fallback.value = '';
     $('teamStatus').textContent = message;
     $('teamStatus').classList.toggle('error', error);
+  }
+
+  async function copyCupLink(id) {
+    const url = new URL('./', location.href);
+    url.searchParams.set('open', 'team');
+    url.searchParams.set('cup', id);
+    try {
+      await navigator.clipboard.writeText(url.href);
+      status('링크를 복사했어요. 팀원에게 붙여넣어 공유하세요.');
+    } catch {
+      status('아래 링크를 직접 복사해 팀원에게 보내세요.');
+      fallback.value = url.href;
+      fallback.hidden = false;
+      fallback.focus();
+      fallback.select();
+    }
+    $('teamStatus').scrollIntoView({block:'nearest'});
+  }
+
+  function clearCupRoute() {
+    requestedCup = null;
+    if (location.protocol !== 'file:' && location.search) {
+      history.replaceState(null, '', location.pathname);
+    }
   }
 
   async function request(path, options = {}, credentials = session) {
@@ -66,6 +98,9 @@ function setupTeam() {
   function showAccount() {
     $('teamSetup').hidden = configured;
     $('login').hidden = !configured || !!session;
+    $('teamLoginHint').textContent = requestedCup
+      ? '공유받은 월드컵을 열려면 등록된 팀원 계정으로 로그인하세요.'
+      : '등록된 팀원 계정으로 로그인하세요.';
     if (!session) pendingDelete = null;
     deleteForm.hidden = !pendingDelete;
     $('teamView').hidden = !session || !!pendingDelete;
@@ -77,6 +112,8 @@ function setupTeam() {
     $('pushTeam').disabled = busy || conflict || (!entries.length && !$('topic').value.trim());
     $('pushTeam').textContent = linked ? '변경 사항 저장' : '팀에 저장';
     $('forkTeam').hidden = !linked;
+    $('copyCurrentCup').hidden = !linked;
+    $('copyCurrentCup').onclick = linked ? () => copyCupLink(link.id) : null;
     $('currentTopic').textContent = $('topic').value.trim() || '제목 없는 월드컵';
     $('teamHint').textContent = conflict ? '다른 팀원이 먼저 저장했어요. 새 사본으로 저장하거나 목록에서 최신본을 여세요.'
       : linked ? '팀이 공유 중인 월드컵에 현재 내용을 반영합니다.'
@@ -129,6 +166,12 @@ function setupTeam() {
       button.onclick = () => run(() => openCup(row.id));
       const item = document.createElement('div');
       item.className = 'projectItem';
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'copyCupLink';
+      copy.textContent = '링크 복사';
+      copy.setAttribute('aria-label', name.textContent + ' 링크 복사');
+      copy.onclick = () => copyCupLink(row.id);
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'deleteTopic';
@@ -141,7 +184,7 @@ function setupTeam() {
         showAccount();
         passwordInput.focus();
       };
-      item.append(button, remove);
+      item.append(button, copy, remove);
       list.append(item);
     }
     if (!rows.length) list.textContent = '아직 공유된 월드컵이 없어요.';
@@ -273,13 +316,13 @@ function setupTeam() {
     $('teamList').replaceChildren();
     status('팀에 저장했어요.');
     try { await refresh(); } catch { status('팀에 저장했어요. 목록은 새로고침해 주세요.'); return; }
-    status('팀에 저장했어요. 다른 기기에서 팀 보관함을 열어 이어갈 수 있어요.');
+    status('팀에 저장했어요. 링크 복사를 눌러 팀원에게 공유하세요.');
   }
 
   async function openCup(id) {
     const response = await request(table + '?id=eq.' + encodeURIComponent(id) + '&select=manifest,revision');
     const [row] = await response.json();
-    if (!row) throw Error('주제를 찾을 수 없어요. 목록을 새로고침해 주세요.');
+    if (!row) throw Error('공유한 월드컵을 찾을 수 없어요. 삭제됐거나 접근할 수 없는 링크예요.');
     const {header,hashes} = row.manifest;
     const parts = await transfer(hashes, download);
     const metadata = new TextEncoder().encode(JSON.stringify(header));
@@ -299,7 +342,21 @@ function setupTeam() {
     status('');
     showAccount();
     dialog.showModal();
-    if (session) run(refresh);
+    if (session) run(openRequestedCup);
+  }
+
+  async function openRequestedCup() {
+    if (!requestedCup) return refresh();
+    try {
+      status('공유한 월드컵을 여는 중…');
+      await openCup(requestedCup);
+    } catch (error) {
+      if (session) {
+        await refresh().catch(() => {});
+        if (session) clearCupRoute();
+      }
+      throw error;
+    }
   }
 
   $('openTeam').onclick = openTeam;
@@ -316,6 +373,7 @@ function setupTeam() {
     if (!busy && pendingDelete) cancelDeletion();
   };
   dialog.onclose = () => {
+    if (requestedCup) clearCupRoute();
     pendingDelete = null;
     deleteForm.reset();
   };
@@ -335,7 +393,7 @@ function setupTeam() {
     run(async () => {
       try { await authenticate('password',{email,password}); }
       catch (error) { session = null; throw error; }
-      await refresh();
+      await openRequestedCup();
     });
   };
   $('logout').onclick = () => run(async () => {
@@ -346,9 +404,11 @@ function setupTeam() {
   $('refreshTeam').onclick = () => run(refresh);
   $('pushTeam').onclick = () => run(() => saveCup(false));
   $('forkTeam').onclick = () => run(() => saveCup(true));
-  const route = new URLSearchParams(location.search).get('open');
-  if (route && location.protocol !== 'file:') history.replaceState(null,'',location.pathname);
-  if (route === 'team') openTeam();
+  if (route && !requestedCup) clearCupRoute();
+  if (route === 'team') {
+    openTeam();
+    if (cupParam !== null && !requestedCup) status('공유 링크가 올바르지 않아요. 팀원에게 링크를 다시 요청해 주세요.', true);
+  }
   if (route === 'local' || route === 'import') showProjects();
   if (route === 'import') $('importProject').focus();
 }

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f1eb"><title>이상형 월드컵 · 우주접</title><link rel="stylesheet" href="style.css?v=nowrap2"><link rel="stylesheet" href="../assets/site.css">
-<link rel="stylesheet" href="studio.css?v=notes1">
+<link rel="stylesheet" href="studio.css?v=share1">
 <script src="config.js" defer></script>
-<script src="team.js?v=team-delete1" defer></script>
+<script src="team.js?v=share1" defer></script>
 <script src="project-file.js?v=undo1" defer></script><script src="projects.js?v=undo1" defer></script><script src="seeding.js" defer></script><script src="pdf.js?v=nowrap2" defer></script><script src="pair-image.js?v=fit1" defer></script><script src="descriptions.js?v=notes1" defer></script><script src="app.js?v=notes1" defer></script></head>
 <body>
 <header class="site-nav">
@@ -129,7 +129,7 @@
   </div>
   <p id="teamSetup" hidden>팀 보관함을 연결하려면 사이트 관리자가 Supabase 설정을 완료해야 해요. 지금은 내 월드컵에서 이 기기에 저장하거나 파일로 내보낼 수 있어요.</p>
   <form id="login" hidden>
-    <p>등록된 팀원 계정으로 로그인하세요.</p>
+    <p id="teamLoginHint">등록된 팀원 계정으로 로그인하세요.</p>
     <label>이메일<input id="teamEmail" type="email" autocomplete="username" required></label>
     <label>비밀번호<input id="teamPassword" type="password" autocomplete="current-password" required></label>
     <button class="primary">로그인</button>
@@ -137,7 +137,10 @@
   <section id="teamView" hidden>
     <div class="account"><span id="who"></span><button id="logout">로그아웃</button></div>
     <div class="saveBox">
-      <strong id="currentTopic"></strong>
+      <div class="projectHead">
+        <strong id="currentTopic"></strong>
+        <button id="copyCurrentCup" class="copyCupLink" hidden>링크 복사</button>
+      </div>
       <p id="teamHint"></p>
       <div class="transferActions">
         <button class="primary" id="pushTeam">팀에 저장</button>
@@ -146,7 +149,7 @@
     </div>
     <div class="projectHead"><h3>공유 월드컵</h3><button class="minor" id="refreshTeam">새로고침</button></div>
     <div id="teamList"></div>
-    <p>공유한 주제를 열면 이 브라우저에도 사본이 저장됩니다. 편집 내용과 진행 기록을 공유하려면 팀에 저장을 누르세요.</p>
+    <p>링크를 받은 팀원은 로그인 후 최신 저장본을 열 수 있어요. 편집 내용과 진행 기록은 팀에 저장하면 반영됩니다.</p>
   </section>
   <form id="deleteShared" hidden>
     <h3>공유 월드컵을 삭제할까요?</h3>
@@ -161,5 +164,6 @@
     </div>
   </form>
   <p id="teamStatus" role="status" aria-live="polite"></p>
+  <input id="teamLinkFallback" type="text" readonly hidden aria-label="팀 월드컵 공유 링크">
 </dialog>
 <div class="toast" role="status" id="toast" hidden></div></body></html>
