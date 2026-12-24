@@ -94,6 +94,7 @@ function renderList(){
   }
   const n=entries.length;$('empty').hidden=n>0;$('count').textContent=n+'개';$('start').disabled=n<2;
   $('openSeeds').disabled=n<2;
+  $('openDescriptions').disabled=n===0;
   $('status').textContent=n<2?'후보 2개부터 시작할 수 있어요.':'후보 '+n+'개 · 첫 라운드 대진을 설정할 수 있어요.';
 }
 function addFiles(files){
@@ -203,7 +204,7 @@ async function init(){
   $('editor').inert=true;await restore();setupProjects();$('editor').inert=false;
   $('openHelp').onclick=()=>$('guide').showModal();$('topic').oninput=save;
   $('imageTab').onclick=()=>switchTab('image');$('videoTab').onclick=()=>{switchTab('video');$('youtube').focus();};
-  setupPdf();setupSeeding();setupTeam();setupPairImage();
+  setupPdf();setupSeeding();setupTeam();setupPairImage();setupDescriptions();
   $('browse').onclick=()=>$('files').click();$('files').onchange=e=>{addFiles(e.target.files);e.target.value='';};
   $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over');};
   $('drop').ondragleave=()=>$('drop').classList.remove('over');

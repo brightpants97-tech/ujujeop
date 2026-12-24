@@ -24,6 +24,32 @@ main{width:min(89%,1350px);margin:0 auto 60px}
 #match .card .primary{max-width:360px;justify-self:center}
 dialog{border-radius:18px;border:0;padding:28px;box-shadow:0 20px 90px #0c153535}
 dialog::backdrop{background:#11193266}
+.listHeading{gap:8px;flex-wrap:wrap}
+#openDescriptions{margin-left:auto}
+#descriptions{width:min(580px,94vw);max-width:94vw;max-height:92dvh;overflow:auto}
+#descriptions section{padding:18px 0;border-top:1px solid var(--line)}
+#descriptions label{font-size:15px;font-weight:700}
+#descriptions p{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+#descriptions #descriptionTopic{margin:6px 0 18px}
+#descriptions textarea{
+  display:block;width:100%;padding:10px 12px;margin:10px 0 0;resize:vertical;
+  border:1px solid #bcbab5;border-radius:8px;font:inherit;font-size:15px;line-height:1.5;color:var(--ink)
+}
+#descriptions .descriptionTools,#descriptions .replaceOption{display:flex;align-items:center;gap:8px}
+#descriptions .descriptionTools{justify-content:space-between;flex-wrap:wrap}
+#writingStyle + .descriptionTools{margin-top:10px}
+#descriptions .replaceOption{font-size:14px;margin-top:12px;font-weight:500;cursor:pointer}
+#descriptions input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--ink)}
+#descriptions .minor{padding:7px 13px}
+#promptDetails{border:0;padding:6px 0;font-size:14px;background:none;text-decoration:underline;text-underline-offset:4px}
+#descriptions p.error{color:#92362e}
+#descriptionPreview{margin-top:10px;max-height:23dvh;overflow:auto}
+#descriptionPreview div{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.5}
+#descriptionPreview strong{display:block;margin-bottom:4px}
+@media(max-width:420px){
+  #openDescriptions{padding:7px 9px;font-size:13px}
+  .listHeading .count{padding:5px 8px}
+}
 #pairDialog{width:min(780px,94vw);max-width:94vw;max-height:94dvh;overflow:auto}
 #pairDialog select,#pairDialog input[type=number]{
   display:block;width:100%;min-width:0;padding:9px 10px;font:inherit;font-size:15px;
